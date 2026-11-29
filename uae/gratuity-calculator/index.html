@@ -96,7 +96,7 @@ article h2{margin-top:18px}article ul,article ol{margin:8px 0 8px 22px}article l
 <div class="wrap">
 <div class="crumb"><a href="/">Home</a> › UAE › Gratuity Calculator UAE</div>
 <div class="card">
-<h2 style="margin-top:0">Enter your details</h2><p class="sub">All figures in the local currency. Gratuity is an estimate.</p><label>Monthly salary (basic, AED)</label><input id="basic" type="number" inputmode="decimal" placeholder="e.g. 6000"><div class="grid2"><div><label>Years of service</label><input id="yrs" type="number" inputmode="numeric" placeholder="e.g. 4"></div><div><label>Extra months</label><input id="mos" type="number" inputmode="numeric" placeholder="e.g. 6"></div></div><button class="btn" onclick='cnEOS({"cur": "AED", "divisor": 30, "minAny": 1, "capMonths": 24, "bands": [{"upto": 5, "days": 21, "label": "First 5 years (21 days/yr)"}, {"upto": 9999, "days": 30, "label": "After 5 years (30 days/yr)"}]})'>Calculate →</button>
+<h2 style="margin-top:0">Enter your details</h2><p class="sub">All figures in the local currency. Gratuity is an estimate.</p><label>Monthly salary (basic, AED)</label><input id="basic" type="number" min="0.01" step="any" required inputmode="decimal" placeholder="e.g. 6000"><div class="grid2"><div><label>Years of service</label><input id="yrs" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 4"></div><div><label>Extra months</label><input id="mos" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 6"></div></div><button class="btn" onclick='cnEOS({"cur": "AED", "divisor": 30, "minAny": 1, "capMonths": 24, "bands": [{"upto": 5, "days": 21, "label": "First 5 years (21 days/yr)"}, {"upto": 9999, "days": 30, "label": "After 5 years (30 days/yr)"}]})'>Calculate →</button>
 </div>
 <div class="card res" id="res">
 <h2 style="margin-top:0">Your estimated gratuity</h2>
@@ -127,10 +127,24 @@ function cn_show(lines,total,cur,note){
   var r=document.getElementById('res');r.style.display='block';r.scrollIntoView({behavior:'smooth'});
   window._cnsum=document.getElementById('res').innerText;
 }
-function cn_share(){if(window._cnsum&&navigator.clipboard){navigator.clipboard.writeText(window._cnsum);alert('Summary copied.');}}
+async function cn_share(){
+  if(!window._cnsum) return;
+  try {
+    if(!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('Clipboard not available');
+    await navigator.clipboard.writeText(window._cnsum);
+    alert('Summary copied.');
+  } catch (_) {
+    alert('Could not copy automatically. Select and copy the result, or use the print option.');
+  }
+}
 
 // Generic end-of-service engine. Bands express DAYS of wage per year of service.
 function cnEOS(c){
+  var fieldIds=["basic","yrs","mos"];
+  for(var n=0;n<fieldIds.length;n++){
+    var field=document.getElementById(fieldIds[n]);
+    if(!field.reportValidity()) return;
+  }
   var cur=c.cur, basic=cn_n('basic');
   if(basic<=0){alert('Please enter your monthly salary.');return;}
   var y=cn_n('yrs'), m=cn_n('mos'), service=y+m/12;
