@@ -93,13 +93,13 @@ article h2{margin-top:18px}article ul,article ol{margin:8px 0 8px 22px}article l
 <div class="crumb"><a href="/">Home</a> › UAE › UAE Final Settlement Calculator</div>
 <div class="card">
 <h2 style="margin-top:0">Enter your details</h2><p class="sub">All figures in AED. Gratuity is on basic salary.</p>
-<label>Basic monthly salary (AED)</label><input id="basic" type="number" inputmode="decimal" placeholder="e.g. 6000">
-<label>Gross monthly salary (AED)<span class="hint"> — for notice & pending pay; blank = use basic</span></label><input id="gross" type="number" inputmode="decimal" placeholder="e.g. 10000">
-<div class="grid2"><div><label>Years of service</label><input id="yrs" type="number" placeholder="e.g. 3"></div><div><label>Extra months</label><input id="mos" type="number" placeholder="e.g. 6"></div></div>
-<label>Unused annual-leave days to encash</label><input id="leave" type="number" placeholder="e.g. 12">
-<label>Unpaid days still owed (pending salary)</label><input id="pending" type="number" placeholder="e.g. 8">
-<label>Notice pay owed — days</label><input id="notice" type="number" placeholder="e.g. 30">
-<label>Deductions (loans/advances) — AED</label><input id="deduct" type="number" placeholder="0">
+<label>Basic monthly salary (AED)</label><input id="basic" type="number" min="0.01" step="any" required inputmode="decimal" placeholder="e.g. 6000">
+<label>Gross monthly salary (AED)<span class="hint"> — for notice & pending pay; blank = use basic</span></label><input id="gross" type="number" min="0.01" step="any" inputmode="decimal" placeholder="e.g. 10000">
+<div class="grid2"><div><label>Years of service</label><input id="yrs" type="number" min="0" step="any" placeholder="e.g. 3"></div><div><label>Extra months</label><input id="mos" type="number" min="0" step="any" placeholder="e.g. 6"></div></div>
+<label>Unused annual-leave days to encash</label><input id="leave" type="number" min="0" step="any" placeholder="e.g. 12">
+<label>Unpaid days still owed (pending salary)</label><input id="pending" type="number" min="0" step="any" placeholder="e.g. 8">
+<label>Notice pay owed — days</label><input id="notice" type="number" min="0" step="any" placeholder="e.g. 30">
+<label>Deductions (loans/advances) — AED</label><input id="deduct" type="number" min="0" step="any" placeholder="0">
 <button class="btn" onclick="cnSettle()">Calculate my settlement →</button>
 </div>
 <div class="card res" id="res">
@@ -130,7 +130,16 @@ function cn_show(lines,total,cur,note){
   var r=document.getElementById('res');r.style.display='block';r.scrollIntoView({behavior:'smooth'});
   window._cnsum=document.getElementById('res').innerText;
 }
-function cn_share(){if(window._cnsum&&navigator.clipboard){navigator.clipboard.writeText(window._cnsum);alert('Summary copied.');}}
+async function cn_share(){
+  if(!window._cnsum) return;
+  try {
+    if(!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('Clipboard not available');
+    await navigator.clipboard.writeText(window._cnsum);
+    alert('Summary copied.');
+  } catch (_) {
+    alert('Could not copy automatically. Select and copy the result, or use the print option.');
+  }
+}
 
 // Generic end-of-service engine. Bands express DAYS of wage per year of service.
 function cnEOS(c){
@@ -199,6 +208,11 @@ function cnPH(){
 }
 
 function cnSettle(){
+  var fieldIds=["basic","gross","yrs","mos","leave","pending","notice","deduct"];
+  for(var n=0;n<fieldIds.length;n++){
+    var field=document.getElementById(fieldIds[n]);
+    if(!field.reportValidity()) return;
+  }
   var cur='AED', basic=cn_n('basic'); if(basic<=0){alert('Enter your basic salary.');return;}
   var gross=cn_n('gross'); if(gross<=0)gross=basic;
   var service=cn_n('yrs')+cn_n('mos')/12, db=basic/30, dg=gross/30;
