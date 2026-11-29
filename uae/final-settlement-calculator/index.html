@@ -96,6 +96,7 @@ article h2{margin-top:18px}article ul,article ol{margin:8px 0 8px 22px}article l
 <label>Basic monthly salary (AED)</label><input id="basic" type="number" min="0.01" step="any" required inputmode="decimal" placeholder="e.g. 6000">
 <label>Gross monthly salary (AED)<span class="hint"> — for notice & pending pay; blank = use basic</span></label><input id="gross" type="number" min="0.01" step="any" inputmode="decimal" placeholder="e.g. 10000">
 <div class="grid2"><div><label>Years of service</label><input id="yrs" type="number" min="0" step="any" placeholder="e.g. 3"></div><div><label>Extra months</label><input id="mos" type="number" min="0" step="any" placeholder="e.g. 6"></div></div>
+<label for="absence">Unpaid absence during employment (days, optional)</label><input id="absence" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-describedby="absence-help"><p id="absence-help" class="sub">Enter total service above before subtracting unpaid absence. For this estimate, 365 unpaid days reduce counted service by one year. This does not change unpaid salary owed.</p>
 <label>Unused annual-leave days to encash</label><input id="leave" type="number" min="0" step="any" placeholder="e.g. 12">
 <label>Unpaid days still owed (pending salary)</label><input id="pending" type="number" min="0" step="any" placeholder="e.g. 8">
 <label>Notice pay owed — days</label><input id="notice" type="number" min="0" step="any" placeholder="e.g. 30">
@@ -208,14 +209,23 @@ function cnPH(){
 }
 
 function cnSettle(){
-  var fieldIds=["basic","gross","yrs","mos","leave","pending","notice","deduct"];
+  var fieldIds=["basic","gross","yrs","mos","absence","leave","pending","notice","deduct"];
   for(var n=0;n<fieldIds.length;n++){
     var field=document.getElementById(fieldIds[n]);
     if(!field.reportValidity()) return;
   }
   var cur='AED', basic=cn_n('basic'); if(basic<=0){alert('Enter your basic salary.');return;}
   var gross=cn_n('gross'); if(gross<=0)gross=basic;
-  var service=cn_n('yrs')+cn_n('mos')/12, db=basic/30, dg=gross/30;
+  var elapsed=cn_n('yrs')+cn_n('mos')/12, absence=cn_n('absence');
+  var absenceField=document.getElementById('absence');
+  if(absence>Math.floor(elapsed*365)){
+    absenceField.setCustomValidity('Unpaid absence cannot exceed total service.');
+    absenceField.reportValidity();
+    absenceField.setCustomValidity('');
+    return;
+  }
+  var service=elapsed-absence/365;
+  var db=basic/30, dg=gross/30;
   var grat=0, gratuityCapped=false;
   if(service>=1){
     var gratuityDays=Math.min(service,5)*21+Math.max(0,service-5)*30;
