@@ -109,7 +109,7 @@ article h2{margin-top:18px}article ul,article ol{margin:8px 0 8px 22px}article l
 <div class="actions"><button onclick="window.print()">🖨️ Save / print</button><button onclick="cn_share()">🔗 Copy summary</button></div>
 <div class="disc" id="disc"></div>
 </div>
-<h2>How it is calculated</h2><div class="card"><table><tr><th>Service</th><th>Entitlement</th></tr><tr><td>Gratuity</td><td>21 days/yr (first 5), 30 days/yr after — on basic</td></tr><tr><td>Leave encashment</td><td>Unused annual-leave days × basic daily wage</td></tr><tr><td>Notice pay</td><td>Notice days × gross daily wage (if terminated without notice)</td></tr><tr><td>Pending salary</td><td>Unpaid worked days × gross daily wage</td></tr></table><p class="sub">Leave is encashed at basic wage. Everything must be paid within 14 days of contract end. Source: <a href="https://u.ae/en/information-and-services/jobs/employment-and-workplace/end-of-service-benefits" rel="noopener">UAE Federal Decree-Law 33/2021</a>.</p></div><h2>Frequently asked questions</h2>
+<h2>How it is calculated</h2><div class="card"><table><tr><th>Service</th><th>Entitlement</th></tr><tr><td>Gratuity</td><td>21 days/yr (first 5), 30 days/yr after, using basic pay. This estimate applies the two-year cap as 24 months of basic pay (<a href="https://u.ae/-/media/Documents-2023/Federal-DecreeLaw-No-33-of-2021-Regarding-the-Regulation-of-Employment-Relationship-and-its-amendmen.pdf">Article 51</a>).</td></tr><tr><td>Leave encashment</td><td>Unused annual-leave days × basic daily wage</td></tr><tr><td>Notice pay</td><td>Notice days × gross daily wage (if terminated without notice)</td></tr><tr><td>Pending salary</td><td>Unpaid worked days × gross daily wage</td></tr></table><p class="sub">Leave is encashed at basic wage. Everything must be paid within 14 days of contract end. Source: <a href="https://u.ae/-/media/Documents-2023/Federal-DecreeLaw-No-33-of-2021-Regarding-the-Regulation-of-Employment-Relationship-and-its-amendmen.pdf" rel="noopener">UAE Federal Decree-Law 33/2021</a>.</p></div><h2>Frequently asked questions</h2>
 <details open><summary>What is included in a UAE full and final settlement?</summary><p>Gratuity, encashment of unused annual leave (at basic wage), pending unpaid salary, notice-period pay if the employer ended the contract without notice, minus documented deductions like loans or advances.</p></details>
 <details><summary>Is annual leave encashed on basic or gross salary?</summary><p>Unused annual leave is encashed at the basic wage.</p></details>
 <details><summary>When must the final settlement be paid?</summary><p>Within 14 days of the contract end date.</p></details>
@@ -216,7 +216,13 @@ function cnSettle(){
   var cur='AED', basic=cn_n('basic'); if(basic<=0){alert('Enter your basic salary.');return;}
   var gross=cn_n('gross'); if(gross<=0)gross=basic;
   var service=cn_n('yrs')+cn_n('mos')/12, db=basic/30, dg=gross/30;
-  var grat=0; if(service>=1){var d=Math.min(service,5)*21+Math.max(0,service-5)*30; if(d>730)d=730; grat=d*db;}
+  var grat=0, gratuityCapped=false;
+  if(service>=1){
+    var gratuityDays=Math.min(service,5)*21+Math.max(0,service-5)*30;
+    var preCap=gratuityDays*db, cap=basic*24;
+    gratuityCapped=preCap>cap;
+    grat=Math.min(preCap,cap);
+  }
   var leave=cn_n('leave')*db, pending=cn_n('pending')*dg, notice=cn_n('notice')*dg, deduct=cn_n('deduct');
   var total=grat+leave+pending+notice-deduct; if(total<0)total=0;
   var L='<div class="line"><span>End-of-service gratuity<br><span class="sub">'+(service<1?'<1 yr':service.toFixed(2)+' yrs')+'</span></span><span>'+cn_money(cur,grat)+'</span></div>';
@@ -224,7 +230,9 @@ function cnSettle(){
   if(pending>0)L+='<div class="line"><span>Pending salary</span><span>'+cn_money(cur,pending)+'</span></div>';
   if(notice>0)L+='<div class="line"><span>Notice-period pay</span><span>'+cn_money(cur,notice)+'</span></div>';
   if(deduct>0)L+='<div class="line"><span>Less: deductions</span><span>-'+cn_money(cur,deduct)+'</span></div>';
-  cn_show(L,total,cur, service<1?'ℹ️ No gratuity under 1 year of service.':'✅ Based on '+service.toFixed(2)+' years on AED '+basic.toLocaleString()+' basic.');
+  var note=service<1?'ℹ️ No gratuity under 1 year of service.':'✅ Based on '+service.toFixed(2)+' years on AED '+basic.toLocaleString()+' basic.';
+  if(gratuityCapped) note+=' Gratuity is capped at 24 months of basic pay in this estimate.';
+  cn_show(L,total,cur,note);
 }
 </script>
 <footer>© 2026 Calcnate · A <a href="https://servia.ae" rel="noopener">Servia Group</a> project · <a href="/about/">About</a> · <a href="/methodology/">Methodology</a> · <a href="/contact/">Contact</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/ai/">Use in ChatGPT &amp; AI apps</a><br>Free estimates for guidance — not legal or financial advice.</footer>
